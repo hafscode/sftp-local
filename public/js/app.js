@@ -37,6 +37,8 @@ function setViewMode(mode) {
 function updateViewModeMenuItems() {
   const btnTable = document.getElementById('menu-view-table');
   const btnGrid = document.getElementById('menu-view-grid');
+  const btnToggleView = document.getElementById('btn-toggle-view');
+
   if (btnTable) {
     btnTable.style.fontWeight = currentViewMode === 'table' ? '700' : '400';
     btnTable.style.color = currentViewMode === 'table' ? 'var(--win-accent)' : 'var(--win-text)';
@@ -44,6 +46,15 @@ function updateViewModeMenuItems() {
   if (btnGrid) {
     btnGrid.style.fontWeight = currentViewMode === 'grid' ? '700' : '400';
     btnGrid.style.color = currentViewMode === 'grid' ? 'var(--win-accent)' : 'var(--win-text)';
+  }
+  if (btnToggleView) {
+    if (currentViewMode === 'grid') {
+      btnToggleView.innerHTML = '📋 Tabel';
+      btnToggleView.title = 'Ubah ke Tampilan Tabel (List)';
+    } else {
+      btnToggleView.innerHTML = '🖼️ Grid';
+      btnToggleView.title = 'Ubah ke Tampilan Grid (Galeri)';
+    }
   }
 }
 
@@ -238,6 +249,14 @@ function setupEventListeners() {
     menuViewGrid.addEventListener('click', () => {
       closeAllRowMenus();
       setViewMode('grid');
+    });
+  }
+
+  const btnToggleView = document.getElementById('btn-toggle-view');
+  if (btnToggleView) {
+    btnToggleView.addEventListener('click', () => {
+      closeAllRowMenus();
+      setViewMode(currentViewMode === 'grid' ? 'table' : 'grid');
     });
   }
   updateViewModeMenuItems();
@@ -939,24 +958,30 @@ function renderFileGridView(sortedItems, gridContainer) {
     const isSelected = selectedItems.has(itemSubpath);
     const isCut = clipboard && clipboard.action === 'cut' && clipboard.items.includes(itemSubpath);
 
+    const ext = (item.extension || '').toLowerCase();
+    const isImage = !item.isDirectory && ['.jpg', '.jpeg', '.png', '.gif', '.svg', '.webp', '.bmp', '.ico'].includes(ext);
+    const isVideo = !item.isDirectory && ['.mp4', '.webm', '.mkv', '.avi', '.mov', '.ogg', '.3gp'].includes(ext);
+
     card.className = 'grid-item-card';
     if (isSelected) card.classList.add('selected-row');
     if (isCut) card.classList.add('cut-item');
+    if (isImage) card.classList.add('has-media', 'is-image');
+    if (isVideo) card.classList.add('has-media', 'is-video');
+    if (item.isDirectory) card.classList.add('is-directory');
 
     card.setAttribute('draggable', 'true');
     card.dataset.subpath = itemSubpath;
     card.dataset.isDirectory = item.isDirectory ? 'true' : 'false';
 
-    const ext = (item.extension || '').toLowerCase();
     let thumbHtml = '';
     if (item.isDirectory) {
       thumbHtml = `<div class="grid-item-thumb"><span class="grid-item-emoji">📁</span></div>`;
-    } else if (['.jpg', '.jpeg', '.png', '.gif', '.svg', '.webp', '.bmp', '.ico'].includes(ext)) {
+    } else if (isImage) {
       const imgUrl = `/api/folders/${currentFolderId}/file?subpath=${encodeURIComponent(itemSubpath)}&preview=1`;
-      thumbHtml = `<div class="grid-item-thumb"><img src="${imgUrl}" alt="thumb" onerror="this.onerror=null; this.parentElement.innerHTML='<span class=\\'grid-item-emoji\\'>🖼️</span>';" /></div>`;
-    } else if (['.mp4', '.webm', '.mkv', '.avi', '.mov', '.ogg', '.3gp'].includes(ext)) {
+      thumbHtml = `<div class="grid-item-thumb"><img src="${imgUrl}" alt="thumb" onerror="this.onerror=null; var c=this.closest('.grid-item-card'); if(c){c.classList.remove('has-media','is-image');} this.parentElement.innerHTML='<span class=\\'grid-item-emoji\\'>🖼️</span>';" /></div>`;
+    } else if (isVideo) {
       const videoUrl = `/api/folders/${currentFolderId}/file?subpath=${encodeURIComponent(itemSubpath)}`;
-      thumbHtml = `<div class="grid-item-thumb"><video src="${videoUrl}#t=0.1" preload="metadata" style="width: 60px; height: 60px; object-fit: cover; border-radius: 6px; border: 1px solid var(--win-border); background: #000; pointer-events: none;" muted onerror="this.onerror=null; this.parentElement.innerHTML='<span class=\\'grid-item-emoji\\'>🎬</span>';"></video></div>`;
+      thumbHtml = `<div class="grid-item-thumb"><video src="${videoUrl}#t=0.1" preload="metadata" playsinline class="grid-video-thumb" muted onerror="this.onerror=null; var c=this.closest('.grid-item-card'); if(c){c.classList.remove('has-media','is-video');} this.parentElement.innerHTML='<span class=\\'grid-item-emoji\\'>🎬</span>';"></video></div>`;
     } else {
       const emojiIcon = getFileEmojiIcon(ext);
       thumbHtml = `<div class="grid-item-thumb"><span class="grid-item-emoji">${emojiIcon}</span></div>`;
@@ -2149,9 +2174,9 @@ function previewFile(subpath, filename, ext, rawItem = null) {
   const lowerExt = (ext || '').toLowerCase();
 
   if (['.jpg', '.jpeg', '.png', '.gif', '.svg', '.webp', '.bmp', '.ico'].includes(lowerExt)) {
-    container.innerHTML = `<img src="${fileUrl}" alt="${escapeHtml(filename)}" style="max-width:100%; max-height:65vh; border-radius:4px;">`;
+    container.innerHTML = `<img src="${fileUrl}" alt="${escapeHtml(filename)}" style="max-width:100%; max-height:65vh; border-radius:4px; object-fit:contain;">`;
   } else if (['.mp4', '.webm', '.mkv', '.avi', '.mov', '.ogg', '.3gp'].includes(lowerExt)) {
-    container.innerHTML = `<video src="${fileUrl}" controls autoplay style="max-width:100%; max-height:65vh; border-radius:4px;"></video>`;
+    container.innerHTML = `<video src="${fileUrl}" controls autoplay playsinline style="max-width:100%; max-height:65vh; border-radius:4px;"></video>`;
   } else if (['.mp3', '.wav', '.ogg', '.flac', '.m4a', '.aac'].includes(lowerExt)) {
     container.innerHTML = `<audio src="${fileUrl}" controls autoplay style="width:100%; margin:2rem 0;"></audio>`;
   } else if (lowerExt === '.pdf') {

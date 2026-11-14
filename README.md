@@ -77,8 +77,8 @@ Saat server berhasil berjalan, log terminal akan menampilkan alamat akses server
 ==================================================
 🚀 LAN FILE SHARE APPLICATION READY
 ==================================================
-Akses Lokal Komputer: http://localhost:3000
-Akses Jaringan Wi-Fi/Intranet (Ethernet): http://192.168.30.111:3000
+Akses Lokal Komputer: http://localhost:2323
+Akses Jaringan Wi-Fi/Intranet (Ethernet): http://192.168.30.111:2323
 ==================================================
 ```
 
@@ -101,19 +101,19 @@ Untuk memeriksa apakah server sedang berjalan atau mati:
 
 #### **A. Dari Komputer Server Sendiri**
 Buka browser di komputer server dan akses:
-👉 **`http://localhost:3000`**
+👉 **`http://localhost:2323`**
 
 #### **B. Dari Perangkat HP / Laptop Lain di Wi-Fi yang Sama**
 1. Pastikan HP atau laptop lain sudah terhubung ke jaringan **Wi-Fi / Router Modem yang sama** dengan komputer server.
 2. Buka browser HP/Laptop dan masukkan alamat IP LAN server, contoh:
-   👉 **`http://192.168.30.111:3000`**
+   👉 **`http://192.168.30.111:2323`**
 3. **Scan QR Code HP**:
    Pada tampilan web desktop, klik tombol **`📱 HP Connect`** di pojok kanan atas untuk menampilkan QR Code. Scan QR Code menggunakan kamera HP untuk langsung membuka web aplikasi tanpa mengetik alamat IP.
 
 ---
 
 ### **Langkah 4: Mematikan Server (Shutdown Script)**
-Untuk menghentikan server yang sedang berjalan di port 3000:
+Untuk menghentikan server yang sedang berjalan di port 2323:
 * **Windows Batch**:
   ```cmd
   script-shutdown.bat
@@ -141,7 +141,7 @@ Aplikasi telah dilengkapi dengan fitur **AutoStart otomatis** ketika Windows din
 ## 🔒 6. Fitur Utama & Panduan Penggunaan
 
 ### **A. Pengaturan Admin Panel (`/admin.html`)**
-* Akses halaman Admin: **`http://localhost:3000/admin.html`**
+* Akses halaman Admin: **`http://localhost:2323/admin.html`**
 * **Password Default Admin**: `admin` *(dapat diubah di menu Pengaturan Keamanan Server)*.
 * **Fitur Utama Admin**:
   1. **Tambah / Kelola Folder Shared**: Tentukan direktori lokal mana saja di harddisk server (misalnya `D:\Dokumen`, `D:\Shared\Uploads`, dll.) yang ingin dibagikan.

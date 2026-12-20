@@ -15,6 +15,7 @@ const path = require('path');
 const os = require('os');
 
 const CONFIG_FILE = path.join(__dirname, 'config.json');
+const APP_VERSION = require('./package.json').version || '1.0.0';
 
 // Helper to load configuration
 function loadConfig() {
@@ -279,6 +280,7 @@ app.get('/api/system-info', async (req, res) => {
   }
 
   res.json({
+    version: APP_VERSION,
     port: config.port,
     ips: ips,
     primaryIp: primaryIp,
@@ -1220,7 +1222,7 @@ const PORT = config.port || 2323;
 app.listen(PORT, '0.0.0.0', () => {
   const ips = getLocalIpAddresses();
   console.log(`\n==================================================`);
-  console.log(`🚀 LAN FILE SHARE APPLICATION READY`);
+  console.log(`🚀 LAN FILE SHARE APPLICATION READY (v${APP_VERSION})`);
   console.log(`==================================================`);
   console.log(`Akses Lokal Komputer: http://localhost:${PORT}`);
   ips.forEach(ip => {

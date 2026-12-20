@@ -721,13 +721,115 @@ body.admin-body main {
   max-height: 90vh;
 }
 
+.preview-title-group {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  flex: 1;
+  margin-right: 0.5rem;
+}
+
+.preview-title-group .modal-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.preview-counter {
+  font-size: 0.78rem;
+  color: var(--win-text-muted);
+  background: var(--win-bg);
+  border: 1px solid var(--win-border);
+  border-radius: 999px;
+  padding: 0.15rem 0.55rem;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.preview-stage {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  min-height: 200px;
+}
+
 .preview-content {
   flex: 1;
+  width: 100%;
+  height: 100%;
   overflow: auto;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0.75rem 0;
+  padding: 0.75rem 2.75rem;
+  touch-action: pan-y;
+  will-change: transform;
+}
+
+.preview-nav-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 10;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(15, 23, 42, 0.55);
+  color: #fff;
+  font-size: 1.15rem;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
+  backdrop-filter: blur(4px);
+  user-select: none;
+}
+
+.preview-nav-btn:hover:not(:disabled) {
+  background: rgba(15, 23, 42, 0.85);
+  transform: translateY(-50%) scale(1.06);
+}
+
+.preview-nav-btn:disabled {
+  opacity: 0.2;
+  cursor: default;
+  pointer-events: none;
+}
+
+.preview-nav-prev {
+  left: 0.35rem;
+}
+
+.preview-nav-next {
+  right: 0.35rem;
+}
+
+@media (max-width: 768px) {
+  .preview-content {
+    padding: 0.5rem 0.25rem;
+  }
+
+  .preview-nav-btn {
+    width: 32px;
+    height: 32px;
+    font-size: 0.95rem;
+    background: rgba(15, 23, 42, 0.42);
+  }
+
+  .preview-nav-prev {
+    left: 0.2rem;
+  }
+
+  .preview-nav-next {
+    right: 0.2rem;
+  }
 }
 
 .preview-content img, .preview-content video {

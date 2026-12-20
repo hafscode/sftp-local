@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Windows File Explorer - ShareDrive Local LAN</title>
-  <link rel="stylesheet" href="/css/style.css?v=2.3">
+  <link rel="stylesheet" href="/css/style.css?v=2.4">
 </head>
 <body>
 
@@ -165,6 +165,7 @@
       <div class="status-bar">
         <span id="status-item-count">0 item</span>
         <span id="status-selection-info" class="status-info-text">Intranet LAN Ready</span>
+        <span id="status-app-version" class="status-info-text" style="margin-left: 0.5rem; opacity: 0.85; font-family: monospace; flex-shrink: 0;"></span>
       </div>
 
     </div>
@@ -336,8 +337,11 @@
   <div class="modal-overlay" id="modal-preview">
     <div class="modal-card preview-card">
       <div class="modal-header">
-        <h3 class="modal-title" id="preview-filename">Pratinjau File</h3>
-        <div style="display: flex; gap: 0.35rem; align-items: center;">
+        <div class="preview-title-group">
+          <h3 class="modal-title" id="preview-filename">Pratinjau File</h3>
+          <span class="preview-counter" id="preview-counter"></span>
+        </div>
+        <div style="display: flex; gap: 0.35rem; align-items: center; flex-shrink: 0;">
           <button class="btn-icon" id="btn-modal-download" title="Unduh File" style="background: var(--win-accent-dark); color: #fff; padding: 0.45rem 0.65rem;">
             ⬇️
           </button>
@@ -355,8 +359,12 @@
           <button class="close-btn" onclick="closeModal('modal-preview')">&times;</button>
         </div>
       </div>
-      <div class="preview-content" id="preview-container">
-        <!-- Media content -->
+      <div class="preview-stage" id="preview-stage">
+        <button class="preview-nav-btn preview-nav-prev" id="btn-preview-prev" title="File Sebelumnya (Panah Kiri)" aria-label="File Sebelumnya">&#10094;</button>
+        <div class="preview-content" id="preview-container">
+          <!-- Media content -->
+        </div>
+        <button class="preview-nav-btn preview-nav-next" id="btn-preview-next" title="File Berikutnya (Panah Kanan)" aria-label="File Berikutnya">&#10095;</button>
       </div>
     </div>
   </div>
@@ -442,6 +450,6 @@
     </div>
   </div>
 
-  <script src="/js/app.js?v=2.3"></script>
+  <script src="/js/app.js?v=2.4"></script>
 </body>
 </html>

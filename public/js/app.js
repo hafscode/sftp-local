@@ -128,7 +128,7 @@ function setupEventListeners() {
     }
   });
 
-  // Handle ESC key to close active modal or sidebar
+  // Handle ESC key to close active modal or sidebar, and Left/Right arrows in preview modal
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       const activeModal = document.querySelector('.modal-overlay.active');
@@ -137,8 +137,24 @@ function setupEventListeners() {
         return;
       }
       closeSidebar();
+      return;
+    }
+
+    const previewModal = document.getElementById('modal-preview');
+    if (previewModal && previewModal.classList.contains('active')) {
+      const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        navigatePreview(-1);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        navigatePreview(1);
+      }
     }
   });
+
+  initPreviewSwipe();
 
   // Handle Mobile Hardware Back Button / Browser Back Button via HTML5 PopState
   window.addEventListener('popstate', (e) => {
@@ -501,6 +517,12 @@ async function initSystemInfo() {
     const display = document.getElementById('lan-ip-display');
     display.innerHTML = `IP LAN: <strong>http://${data.primaryIp}:${data.port}</strong>`;
 
+    const versionEl = document.getElementById('status-app-version');
+    if (versionEl && data.version) {
+      versionEl.innerText = `v${data.version}`;
+      versionEl.title = `Server Version v${data.version}`;
+    }
+
     if (data.qrCodeUrl) {
       document.getElementById('qr-code-img').src = data.qrCodeUrl;
       document.getElementById('qr-url-text').innerText = data.localUrl;
@@ -805,25 +827,7 @@ function renderFileTable(items) {
     });
   }
 
-  const sortedItems = [...items].sort((a, b) => {
-    if (a.isDirectory && !b.isDirectory) return -1;
-    if (!a.isDirectory && b.isDirectory) return 1;
-
-    let valA = a[sortColumn];
-    let valB = b[sortColumn];
-
-    if (sortColumn === 'type') {
-      valA = getFileTypeName(a);
-      valB = getFileTypeName(b);
-    } else if (sortColumn === 'name') {
-      valA = (a.name || '').toLowerCase();
-      valB = (b.name || '').toLowerCase();
-    }
-
-    if (valA < valB) return sortDirection === 'asc' ? -1 : 1;
-    if (valA > valB) return sortDirection === 'asc' ? 1 : -1;
-    return 0;
-  });
+  const sortedItems = getSortedItems(items);
 
   if (currentViewMode === 'grid' && gridView) {
     renderFileGridView(sortedItems, gridView);
@@ -2098,10 +2102,181 @@ function shareLink(subpath, isDirectory = false, filename = '') {
   openModal('modal-share');
 }
 
+function getSortedItems(items) {
+  if (!items || !Array.isArray(items)) return [];
+  return [...items].sort((a, b) => {
+    if (a.isDirectory && !b.isDirectory) return -1;
+    if (!a.isDirectory && b.isDirectory) return 1;
+
+    let valA = a[sortColumn];
+    let valB = b[sortColumn];
+
+    if (sortColumn === 'type') {
+      valA = getFileTypeName(a);
+      valB = getFileTypeName(b);
+    } else if (sortColumn === 'name') {
+      valA = (a.name || '').toLowerCase();
+      valB = (b.name || '').toLowerCase();
+    }
+
+    if (valA < valB) return sortDirection === 'asc' ? -1 : 1;
+    if (valA > valB) return sortDirection === 'asc' ? 1 : -1;
+    return 0;
+  });
+}
+
+function getItemSubpath(item) {
+  if (!item) return '';
+  return item.subpath ? item.subpath : (currentSubpath ? `${currentSubpath}/${item.name}` : item.name);
+}
+
+function getPreviewableFiles() {
+  return getSortedItems(currentItems).filter(i => !i.isDirectory);
+}
+
+function stopPreviewMedia() {
+  const container = document.getElementById('preview-container');
+  if (!container) return;
+  container.querySelectorAll('video, audio, iframe').forEach(media => {
+    try {
+      if (typeof media.pause === 'function') media.pause();
+      media.currentTime = 0;
+      media.src = '';
+      media.removeAttribute('src');
+      if (typeof media.load === 'function') media.load();
+    } catch (e) {}
+  });
+}
+
+function updatePreviewNavState(subpath) {
+  const files = getPreviewableFiles();
+  const idx = files.findIndex(i => getItemSubpath(i) === subpath);
+
+  const counterEl = document.getElementById('preview-counter');
+  if (counterEl) {
+    if (idx >= 0 && files.length > 0) {
+      counterEl.innerText = `${idx + 1} / ${files.length}`;
+      counterEl.style.display = 'inline-block';
+    } else {
+      counterEl.innerText = '';
+      counterEl.style.display = 'none';
+    }
+  }
+
+  const btnPrev = document.getElementById('btn-preview-prev');
+  const btnNext = document.getElementById('btn-preview-next');
+  if (btnPrev) {
+    btnPrev.disabled = idx <= 0;
+    btnPrev.onclick = (e) => {
+      e.stopPropagation();
+      navigatePreview(-1);
+    };
+  }
+  if (btnNext) {
+    btnNext.disabled = idx < 0 || idx >= files.length - 1;
+    btnNext.onclick = (e) => {
+      e.stopPropagation();
+      navigatePreview(1);
+    };
+  }
+}
+
+function navigatePreview(direction) {
+  if (!currentPreviewItem) return false;
+  const files = getPreviewableFiles();
+  if (files.length === 0) return false;
+
+  const currentIndex = files.findIndex(i => getItemSubpath(i) === currentPreviewItem.subpath);
+  if (currentIndex < 0) return false;
+
+  const nextIndex = currentIndex + direction;
+  if (nextIndex < 0 || nextIndex >= files.length) return false;
+
+  const nextItem = files[nextIndex];
+  const nextSubpath = getItemSubpath(nextItem);
+  stopPreviewMedia();
+  previewFile(nextSubpath, nextItem.name, nextItem.extension, nextItem);
+  return true;
+}
+
+function initPreviewSwipe() {
+  const stage = document.getElementById('preview-stage');
+  const container = document.getElementById('preview-container');
+  if (!stage || !container || stage.dataset.swipeBound === 'true') return;
+  stage.dataset.swipeBound = 'true';
+
+  let startX = 0;
+  let startY = 0;
+  let deltaX = 0;
+  let isTracking = false;
+  let isHorizontal = false;
+
+  stage.addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1) {
+      isTracking = false;
+      return;
+    }
+    if (e.target.closest('button, .action-dropdown-menu, input, select')) {
+      isTracking = false;
+      return;
+    }
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+    deltaX = 0;
+    isTracking = true;
+    isHorizontal = false;
+    container.style.transition = 'none';
+  }, { passive: true });
+
+  stage.addEventListener('touchmove', (e) => {
+    if (!isTracking || e.touches.length !== 1) return;
+    const dx = e.touches[0].clientX - startX;
+    const dy = e.touches[0].clientY - startY;
+
+    if (!isHorizontal) {
+      if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        isHorizontal = true;
+      } else if (Math.abs(dy) > 12) {
+        isTracking = false;
+        return;
+      } else {
+        return;
+      }
+    }
+
+    deltaX = dx;
+    const files = getPreviewableFiles();
+    const idx = currentPreviewItem ? files.findIndex(i => getItemSubpath(i) === currentPreviewItem.subpath) : -1;
+    const atStart = idx <= 0 && dx > 0;
+    const atEnd = (idx < 0 || idx >= files.length - 1) && dx < 0;
+    const visualDx = (atStart || atEnd) ? dx * 0.25 : dx * 0.65;
+    container.style.transform = `translateX(${visualDx}px)`;
+  }, { passive: true });
+
+  const endSwipe = () => {
+    if (!isTracking) return;
+    isTracking = false;
+    container.style.transition = 'transform 0.18s ease-out';
+    container.style.transform = 'translateX(0)';
+
+    if (isHorizontal && Math.abs(deltaX) > 55) {
+      navigatePreview(deltaX < 0 ? 1 : -1);
+    }
+    deltaX = 0;
+    isHorizontal = false;
+  };
+
+  stage.addEventListener('touchend', endSwipe, { passive: true });
+  stage.addEventListener('touchcancel', endSwipe, { passive: true });
+}
+
 function previewFile(subpath, filename, ext, rawItem = null) {
   const container = document.getElementById('preview-container');
   if (!container) return;
+  stopPreviewMedia();
   container.innerHTML = '';
+  container.style.transition = '';
+  container.style.transform = '';
 
   let item = rawItem;
   if (!item && currentItems) {
@@ -2189,9 +2364,11 @@ function previewFile(subpath, filename, ext, rawItem = null) {
         return res.text();
       })
       .then(text => {
+        if (!currentPreviewItem || currentPreviewItem.subpath !== subpath) return;
         container.innerHTML = `<pre style="background:var(--win-bg); padding:1rem; border-radius:4px; width:100%; max-height:60vh; overflow:auto; font-family:monospace; font-size:0.85rem; white-space:pre-wrap; word-break:break-all;">${escapeHtml(text)}</pre>`;
       })
       .catch(err => {
+        if (!currentPreviewItem || currentPreviewItem.subpath !== subpath) return;
         container.innerHTML = `<p style="color:var(--win-danger)">Terjadi kesalahan saat memuat isi teks berkas.</p>`;
       });
   } else {
@@ -2211,6 +2388,7 @@ function previewFile(subpath, filename, ext, rawItem = null) {
       </div>`;
   }
 
+  updatePreviewNavState(subpath);
   openModal('modal-preview');
 }
 
